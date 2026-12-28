@@ -11,8 +11,8 @@ import IpcMainEvent = Electron.IpcMainEvent;
 import { randomArray } from "./utils.js";
 import { consumeDisplayMediaCallback } from "./displayMediaCallback.js";
 import Store, { clearData } from "./store.js";
-import { getConfig } from "./config.js";
 import { getForkBuildFailed } from "./fork-updates.js";
+import { getConfig } from "./config.js";
 
 let focusHandlerAttached = false;
 ipcMain.on("loudNotification", function (): void {

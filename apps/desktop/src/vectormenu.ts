@@ -14,7 +14,6 @@ import { getConfig } from "./config.js";
 const isMac = process.platform === "darwin";
 
 export function buildMenuTemplate(): Menu {
-    const updatePageUrl = getConfig().desktop_update_page_url;
     // Menu template from http://electron.atom.io/docs/api/menu/, edited
     const template: Array<MenuItemConstructorOptions | MenuItem> = [
         {
@@ -136,16 +135,7 @@ export function buildMenuTemplate(): Menu {
                         void shell.openExternal(getConfig().help_url);
                     },
                 },
-                ...(updatePageUrl?.startsWith("https://")
-                    ? [
-                          {
-                              label: _t("action|download_update"),
-                              click(): void {
-                                  void shell.openExternal(updatePageUrl);
-                              },
-                          },
-                      ]
-                    : []),
+                ...getForkUpdateMenuItems(),
             ],
         },
     ];
@@ -258,4 +248,18 @@ export function buildMenuTemplate(): Menu {
     }
 
     return Menu.buildFromTemplate(template);
+}
+
+function getForkUpdateMenuItems(): MenuItemConstructorOptions[] {
+    const updatePageUrl = getConfig().desktop_update_page_url;
+    if (!updatePageUrl?.startsWith("https://")) return [];
+
+    return [
+        {
+            label: _t("action|download_update"),
+            click(): void {
+                void shell.openExternal(updatePageUrl);
+            },
+        },
+    ];
 }
