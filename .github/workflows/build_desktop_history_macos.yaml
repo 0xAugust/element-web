@@ -78,21 +78,16 @@ jobs:
                   UPSTREAM_TAG: ${{ needs.select-source.outputs.upstream-tag }}
               run: |
                   set -euo pipefail
-                  history_patch=5dea69a714275e9a17427bcc04ba7883d78dfd16
-                  update_page_patch=6a836d820d4b6677b8de6895a5f495e3687d81bf
-                  update_notifications_patch=f700de52a69c1408410fb3771db0b0ea010b484d
-                  update_toast_patch=af2b0622b293d57717c8f83960143a5f514b2d53
-                  patches=("$history_patch" "$update_page_patch" "$update_notifications_patch" "$update_toast_patch")
-                  git fetch --no-tags --depth=2 origin "${patches[@]}"
+                  # Use the final customizations so superseded edits cannot conflict with the upstream release.
+                  patch_base=35d086199c7bf9475ecfae95271740323cb8183b
+                  patch_tip=7d96a476ed1e445fb47830d866030cc6a54a5213
+                  git fetch --no-tags --depth=1 origin "$patch_base" "$patch_tip"
                   git fetch --no-tags --depth=1 https://github.com/element-hq/element-web.git "refs/tags/$UPSTREAM_TAG"
                   git switch --detach FETCH_HEAD
                   echo "upstream-sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-                  for patch in "${patches[@]}"; do
-                      # The fork's workflows are already loaded. Apply just the product and test changes.
-                      git diff --binary "${patch}^" "$patch" -- apps packages \
-                          ':(exclude)apps/web/src/components/views/settings/tabs/user/HelpUserSettingsTab.test.tsx' |
-                          git apply --3way
-                  done
+                  git diff --binary "$patch_base" "$patch_tip" -- apps packages \
+                      ':(exclude)apps/web/src/components/views/settings/tabs/user/HelpUserSettingsTab.test.tsx' |
+                      git apply --3way
             - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
               with:
                   node-version-file: .node-version
@@ -105,7 +100,7 @@ jobs:
                   settings_test=apps/web/src/components/views/settings/tabs/user/HelpUserSettingsTab.test.tsx
                   if [[ -f "$settings_test" ]]; then tests+=("$settings_test"); fi
                   pnpm vitest run --project 'element-web (unit)' "${tests[@]}"
-                  pnpm --filter element-desktop exec vitest run src/fork-updates.test.ts
+                  pnpm --filter element-desktop exec vitest run src/fork-updates.test.ts src/vectormenu.test.ts
             - name: Package the modified Web client
               working-directory: apps/desktop
               run: |
